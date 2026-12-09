@@ -1730,6 +1730,141 @@
             background: var(--danger);
             color: #ffffff;
         }
+
+        /* === ANSICHT-STANDARD v1 ===
+           Gemeinsamer Standard aller Apps für Tablet und PC. Das Handy (unter 768 px) bleibt unverändert.
+           Tablet ab 768 px: Inhalt max. 720 px, Listen 2 Spalten, Fenster mittig (max. 560 px).
+           PC ab 1100 px: Inhalt max. 1040 px, 24 px Rand, Listen 3 Spalten (Raster 4), Fenster max. 640 px / 85 % hoch. */
+
+        /* Untere Leiste nur so breit wie die App, nicht über die ganze Bildschirmbreite
+           (auf dem Handy ist die App ohnehin bildschirmbreit – dort ändert sich nichts) */
+        .bottom-nav {
+            max-width: 640px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 768px) {
+            /* Inhaltsbreite – Kopfzeile, Backup-Streifen und untere Leiste wachsen mit */
+            #app-shell,
+            .bottom-nav,
+            .bottom-nav-inner {
+                max-width: 720px;
+            }
+
+            /* Personen/Kurse und Wochen: 2 Spalten */
+            #clients-list-container,
+            #weeks-cards-container {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                align-items: start;
+            }
+
+            /* Hinweis-Karte (z.B. „Noch keine Kurse“) über die ganze Breite */
+            #clients-list-container > :not(.interactive) {
+                grid-column: 1 / -1;
+            }
+
+            /* Trainingsplan: „12er Grid“ als Raster mit 3 Spalten, „Training“ mit 2 Spalten */
+            #slots-grid-container.slots-grid-2col {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            #slots-grid-container.slots-grid-1col,
+            #library-items-container.slots-grid-1col {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                align-items: start;
+            }
+
+            /* Vollbild-Fenster werden mittige Fenster */
+            #modal-slot.modal-backdrop,
+            #modal-settings.modal-backdrop,
+            #modal-exercise.modal-backdrop,
+            #modal-categories.modal-backdrop {
+                align-items: center !important;
+                padding: 16px !important;
+            }
+
+            #modal-slot .modal-sheet,
+            #modal-settings .modal-sheet,
+            #modal-exercise .modal-sheet,
+            #modal-categories .modal-sheet {
+                max-width: 560px;
+                height: 85vh;
+                height: 85dvh;
+                max-height: 85vh;
+                max-height: 85dvh;
+                border-radius: 28px !important;
+                border: 1px solid var(--border-strong);
+            }
+
+            .modal-sheet {
+                max-height: 85vh;
+                max-height: 85dvh;
+            }
+
+            /* „Aktuelle Übung“: Die Fotos werden im breiteren Fenster größer – die Beschreibung behält ihre Höhe,
+               stattdessen scrollt das Fenster (auf dem Handy schrumpft sie wie bisher) */
+            #slot-subview-current > :has(#slot-direct-desc) {
+                flex-shrink: 0 !important;
+            }
+        }
+
+        @media (min-width: 1100px) {
+            #app-shell,
+            .bottom-nav,
+            .bottom-nav-inner {
+                max-width: 1040px;
+            }
+
+            #main-scroll-area {
+                padding-left: 24px;
+                padding-right: 24px;
+            }
+
+            /* Personen/Kurse, Wochen, „Training“ und Bibliothek: 3 Spalten, „12er Grid“: 4 Spalten */
+            #clients-list-container,
+            #weeks-cards-container,
+            #slots-grid-container.slots-grid-1col,
+            #library-items-container.slots-grid-1col {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            #slots-grid-container.slots-grid-2col {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+
+            /* Fenster max. 640 px breit (Timer und Rückfragen behalten ihre kleinere Breite) */
+            .modal-sheet,
+            #modal-slot .modal-sheet,
+            #modal-settings .modal-sheet,
+            #modal-exercise .modal-sheet,
+            #modal-categories .modal-sheet {
+                max-width: 640px;
+            }
+        }
+
+        /* Mit Maus: dezente Hover-Effekte (Handys ohne Maus sind nicht betroffen) */
+        @media (hover: hover) and (pointer: fine) {
+            .slot-card {
+                cursor: pointer;
+            }
+
+            .slot-card:hover,
+            .pt-card.interactive:hover {
+                border-color: rgba(16, 185, 129, 0.55);
+                box-shadow: var(--shadow-card), 0 0 0 1px rgba(16, 185, 129, 0.25);
+            }
+
+            .nav-tab-btn:not(.active):hover {
+                background: var(--bg-input);
+                color: var(--text-primary);
+            }
+
+            button:not(:disabled),
+            label.btn-back {
+                cursor: pointer;
+            }
+        }
     </style>
 </head>
 <body>
@@ -7612,6 +7747,53 @@
             pendingConfirmCallback = null;
             document.getElementById('modal-confirm').classList.add('hidden');
         }
+
+        /* === ANSICHT-STANDARD v1: Tastatur ===
+           Esc schließt das oberste Fenster, ← → wechselt in „Aktuelle Übung“ zur vorherigen/nächsten Übung (statt Wischen). */
+        const KEYBOARD_CLOSABLE_MODALS = [
+            ['modal-confirm', () => closeCustomConfirm()],
+            ['modal-timer', () => toggleRestTimerModal()],
+            ['modal-client-switcher', () => closeClientQuickSwitcher()],
+            ['modal-client', () => closeClientModal()],
+            ['modal-plan', () => closePlanModal()],
+            ['modal-categories', () => closeCategoryManagerModal()],
+            ['modal-exercise', () => closeExerciseModal()],
+            ['modal-settings', () => closeSettingsModal()],
+            ['modal-slot', () => closeSlotModal()]
+        ];
+
+        function isModalOpen(id) {
+            const el = document.getElementById(id);
+            return !!el && !el.classList.contains('hidden');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+
+            if (e.key === 'Escape') {
+                if (document.getElementById('sets-quick-menu')) {
+                    closeSetsQuickMenu();
+                    e.preventDefault();
+                    return;
+                }
+                const top = KEYBOARD_CLOSABLE_MODALS.find(([id]) => isModalOpen(id));
+                if (top) {
+                    top[1]();
+                    e.preventDefault();
+                }
+                return;
+            }
+
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                // In Eingabefeldern bewegen die Pfeiltasten wie gewohnt nur den Cursor
+                if (e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+                const currentView = document.getElementById('slot-subview-current');
+                const otherWindowOnTop = ['modal-confirm', 'modal-timer'].some(isModalOpen) || document.getElementById('sets-quick-menu');
+                if (!isModalOpen('modal-slot') || !currentView || currentView.classList.contains('hidden') || otherWindowOnTop) return;
+                navigateSlotModal(e.key === 'ArrowRight' ? 1 : -1);
+                e.preventDefault();
+            }
+        });
 
         function showToast(message, isError = false) {
             const container = document.getElementById('toast-container');
